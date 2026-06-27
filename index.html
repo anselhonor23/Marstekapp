@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marstek Solar — Field App</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #0A1628;
+  color: #FFFFFF;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+.screen { display: none; min-height: 100vh; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* ============================================================
+   TOP BAR
+   ============================================================ */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(10,22,40,0.96);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid #1E2D4A;
+  flex-shrink: 0;
+}
+.topbar-back {
+  background: none; border: none; color: #1B4FD8; cursor: pointer;
+  padding: 6px; border-radius: 8px; font-size: 20px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  min-width: 36px; min-height: 36px; transition: background 0.2s;
+}
+.topbar-back:hover { background: rgba(27,79,216,0.12); }
+.topbar-title { font-size: 17px; font-weight: 600; flex: 1; }
+.topbar-badge {
+  font-size: 12px; color: #1B4FD8; font-weight: 600;
+  background: rgba(27,79,216,0.12); padding: 4px 10px; border-radius: 20px;
+}
+
+/* ============================================================
+   SCROLLABLE CONTENT AREA
+   ============================================================ */
+.scroll-content {
+  flex: 1; overflow-y: auto; padding-bottom: 108px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ============================================================
+   HOME SCREEN
+   ============================================================ */
+.home-hero {
+  padding: 52px 24px 28px; text-align: center;
+}
+.home-logo {
+  width: 100px; height: 60px;
+  background: #FFFFFF;
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+  padding: 10px 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+}
+.home-logo img { width: 100%; height: auto; object-fit: contain; display: block; }
+.home-brand { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+.home-tagline { font-size: 15px; color: #94A3B8; line-height: 1.6; max-width: 300px; margin: 0 auto; }
+
+.home-cards { padding: 8px 20px; display: flex; flex-direction: column; gap: 14px; }
+.home-card {
+  background: #0F1F3D; border: 1.5px solid #1E2D4A; border-radius: 20px;
+  padding: 22px 20px; cursor: pointer;
+  transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+  display: flex; align-items: center; gap: 18px;
+  width: 100%; color: #FFFFFF; text-align: left;
+  appearance: none; font-family: inherit;
+}
+.home-card:hover, .home-card:active {
+  border-color: #1B4FD8; transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(27,79,216,0.2);
+}
+.home-card-icon {
+  width: 52px; height: 52px; background: rgba(27,79,216,0.12);
+  border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; border: 1px solid rgba(27,79,216,0.2);
+}
+.home-card-body { flex: 1; min-width: 0; }
+.home-card-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.home-card-desc { font-size: 13px; color: #94A3B8; line-height: 1.5; }
+.home-card-arrow { color: #1B4FD8; font-size: 18px; flex-shrink: 0; }
+
+.home-faq-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: calc(100% - 40px); margin: 6px 20px 40px;
+  background: none; border: 1.5px solid #1E2D4A; border-radius: 14px;
+  padding: 15px; color: #94A3B8; font-family: inherit; font-size: 15px;
+  font-weight: 500; cursor: pointer; transition: all 0.2s;
+}
+.home-faq-btn:hover { border-color: #1B4FD8; color: #FFFFFF; }
+
+/* ============================================================
+   PROGRESS & STEP DOTS
+   ============================================================ */
+.progress-wrap { padding: 16px 20px 0; flex-shrink: 0; }
+.progress-row {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+}
+.progress-label { font-size: 12px; color: #94A3B8; font-weight: 500; }
+.progress-count { font-size: 12px; color: #1B4FD8; font-weight: 700; }
+.progress-track { height: 3px; background: #1E2D4A; border-radius: 2px; overflow: hidden; }
+.progress-bar {
+  height: 100%; background: linear-gradient(90deg, #1B4FD8, #3B82F6);
+  border-radius: 2px; transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.step-dots { display: flex; justify-content: center; gap: 6px; padding: 12px 20px 4px; flex-shrink: 0; }
+.step-dot { width: 7px; height: 7px; border-radius: 50%; background: #1E2D4A; transition: all 0.3s ease; flex-shrink: 0; }
+.step-dot.is-done { background: #10B981; }
+.step-dot.is-active { background: #1B4FD8; width: 20px; border-radius: 4px; }
+
+/* ============================================================
+   STEP CONTENT PANELS
+   ============================================================ */
+.step-pane { display: none; padding: 20px 20px 0; }
+.step-pane.active { display: block; }
+.step-eyebrow { font-size: 11px; font-weight: 700; color: #1B4FD8; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
+.step-heading { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.2; margin-bottom: 6px; }
+.step-sub { font-size: 14px; color: #94A3B8; line-height: 1.6; margin-bottom: 22px; }
+
+/* ============================================================
+   FORM ELEMENTS
+   ============================================================ */
+.field { margin-bottom: 14px; }
+.field-row { display: flex; gap: 12px; }
+.field-row .field { flex: 1; min-width: 0; }
+.lbl {
+  display: block; font-size: 11px; font-weight: 700; color: #94A3B8;
+  text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 7px;
+}
+.inp, .sel, .txta {
+  width: 100%; background: #0F1F3D; border: 1.5px solid #1E2D4A; border-radius: 12px;
+  padding: 13px 16px; color: #FFFFFF; font-family: inherit; font-size: 16px;
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s; -webkit-appearance: none;
+}
+.inp:focus, .sel:focus, .txta:focus {
+  border-color: #1B4FD8; box-shadow: 0 0 0 3px rgba(27,79,216,0.15);
+}
+.inp::placeholder, .txta::placeholder { color: #4B5563; }
+.sel {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394A3B8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 16px center; padding-right: 40px; cursor: pointer;
+}
+.sel option { background: #0A1628; }
+.txta { resize: vertical; min-height: 90px; line-height: 1.5; }
+
+.form-section-lbl {
+  font-size: 11px; font-weight: 700; color: #1B4FD8; text-transform: uppercase;
+  letter-spacing: 1px; padding-bottom: 10px; border-bottom: 1px solid #1E2D4A;
+  margin-bottom: 14px; margin-top: 6px;
+}
+
+/* ============================================================
+   PRODUCT CARDS (Step 2)
+   ============================================================ */
+.product-list { display: flex; flex-direction: column; gap: 10px; }
+.product-card { background: #0F1F3D; border: 1.5px solid #1E2D4A; border-radius: 16px; overflow: hidden; transition: border-color 0.25s; }
+.product-card.selected { border-color: #1B4FD8; }
+.product-card-hd {
+  padding: 18px 20px; display: flex; align-items: center; gap: 14px;
+  cursor: pointer; user-select: none;
+}
+.product-card-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.5px;
+}
+.product-card-icon.venus {
+  background: rgba(0,200,200,0.1); color: #2DD4BF; border: 1px solid rgba(0,200,200,0.2);
+}
+.product-card-icon.mars {
+  background: rgba(239,68,68,0.1); color: #F87171; border: 1px solid rgba(239,68,68,0.2);
+}
+.product-card-info { flex: 1; min-width: 0; }
+.product-card-name { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+.product-card-spec { font-size: 13px; color: #94A3B8; }
+.product-card-chk {
+  width: 28px; height: 28px; border: 2px solid #2D3F5C; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: all 0.25s; font-size: 13px; font-weight: 700; color: transparent;
+}
+.product-card.selected .product-card-chk { background: #1B4FD8; border-color: #1B4FD8; color: white; }
+
+.product-cl {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1);
+  border-top: 0px solid #1E2D4A;
+}
+.product-card.selected .product-cl { max-height: 9999px; border-top: 1px solid #1E2D4A; }
+.product-cl-inner { padding: 0 20px 8px; }
+.cl-section-hd {
+  font-size: 11px; font-weight: 700; color: #1B4FD8; text-transform: uppercase;
+  letter-spacing: 0.8px; padding: 14px 0 8px;
+}
+
+/* ============================================================
+   CHECK ITEMS
+   ============================================================ */
+.chk-item {
+  display: flex; align-items: flex-start; gap: 12px; padding: 10px 0;
+  cursor: pointer; border-bottom: 1px solid rgba(30,45,74,0.5); user-select: none;
+}
+.chk-item:last-child { border-bottom: none; }
+.chk-box {
+  width: 22px; height: 22px; border: 2px solid #2D3F5C; border-radius: 6px;
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s ease; margin-top: 2px; font-size: 11px; font-weight: 800;
+  color: transparent;
+}
+.chk-item.checked .chk-box { background: #10B981; border-color: #10B981; color: white; }
+.chk-item.checked .chk-box::after { content: '✓'; }
+.chk-lbl { font-size: 14px; line-height: 1.5; color: #FFFFFF; transition: color 0.2s; flex: 1; }
+.chk-item.checked .chk-lbl { color: #4B5563; text-decoration: line-through; text-decoration-color: #4B5563; }
+
+/* ============================================================
+   SITE VISIT FORM
+   ============================================================ */
+.sv-hero { padding: 28px 20px 0; }
+.sv-title { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+.sv-sub { font-size: 14px; color: #94A3B8; line-height: 1.6; margin-bottom: 24px; }
+
+.photo-zone {
+  border: 2px dashed #2D3F5C; border-radius: 14px; padding: 32px 16px;
+  text-align: center; cursor: pointer; transition: border-color 0.2s; margin-bottom: 14px;
+}
+.photo-zone:hover { border-color: #1B4FD8; }
+.photo-zone-icon { font-size: 34px; margin-bottom: 10px; }
+.photo-zone-lbl { font-size: 14px; color: #94A3B8; }
+.photo-zone-sub { font-size: 12px; color: #4B5563; margin-top: 4px; }
+
+/* ============================================================
+   AFTER-SALES / INFO ELEMENTS
+   ============================================================ */
+.info-card { background: #0F1F3D; border: 1px solid #1E2D4A; border-radius: 14px; padding: 18px; margin-bottom: 12px; }
+.info-card-hd { font-size: 12px; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+
+.contact-card {
+  background: #0F1F3D; border: 1px solid #1E2D4A; border-radius: 14px;
+  padding: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px;
+}
+.contact-icon {
+  width: 44px; height: 44px; background: rgba(27,79,216,0.12);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 10px; font-weight: 800; color: #60A5FA;
+  letter-spacing: 0.3px; text-align: center; border: 1px solid rgba(27,79,216,0.2);
+}
+.contact-name { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+.contact-detail { font-size: 13px; color: #94A3B8; }
+
+.sched-item {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 0;
+  border-bottom: 1px solid #1E2D4A;
+}
+.sched-item:last-child { border-bottom: none; }
+.sched-badge {
+  background: rgba(27,79,216,0.15); color: #60A5FA; font-size: 11px; font-weight: 700;
+  padding: 3px 9px; border-radius: 6px; flex-shrink: 0; white-space: nowrap; margin-top: 2px;
+}
+.sched-text { font-size: 14px; color: #94A3B8; line-height: 1.5; }
+
+.tip-row {
+  background: rgba(27,79,216,0.07); border: 1px solid rgba(27,79,216,0.18);
+  border-radius: 12px; padding: 13px 14px; margin-bottom: 10px;
+}
+.tip-txt { font-size: 14px; color: #94A3B8; line-height: 1.5; }
+.tip-txt strong { color: #FFFFFF; display: block; margin-bottom: 2px; }
+
+/* ============================================================
+   FAQ SCREEN
+   ============================================================ */
+.faq-intro { padding: 24px 20px 8px; }
+.faq-intro-title { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+.faq-intro-sub { font-size: 14px; color: #94A3B8; line-height: 1.6; }
+
+.faq-list { padding: 0 20px 40px; }
+.faq-item { border-bottom: 1px solid #1E2D4A; }
+.faq-q-btn {
+  width: 100%; background: none; border: none; color: #FFFFFF; font-family: inherit;
+  font-size: 15px; font-weight: 500; text-align: left; padding: 18px 0; cursor: pointer;
+  display: flex; align-items: flex-start; gap: 14px; line-height: 1.5;
+}
+.faq-toggle {
+  width: 26px; height: 26px; min-width: 26px; background: #0F1F3D; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 11px;
+  color: #94A3B8; transition: all 0.3s ease; margin-top: 2px;
+}
+.faq-item.open .faq-toggle { background: #1B4FD8; color: white; transform: rotate(180deg); }
+.faq-answer {
+  font-size: 14px; color: #94A3B8; line-height: 1.7;
+  overflow: hidden; max-height: 0; transition: max-height 0.35s ease, padding 0.35s ease;
+  padding-left: 40px;
+}
+.faq-item.open .faq-answer { max-height: 400px; padding-bottom: 18px; padding-left: 40px; }
+
+/* ============================================================
+   BOTTOM BUTTON BAR
+   ============================================================ */
+.bottom-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  background: rgba(10,22,40,0.97);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid #1E2D4A;
+  padding: 14px 20px;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex; gap: 10px;
+}
+.btn {
+  flex: 1; padding: 15px 20px; border-radius: 14px; font-family: inherit;
+  font-size: 15px; font-weight: 600; cursor: pointer; border: none;
+  transition: all 0.25s ease; min-height: 52px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary { background: #1B4FD8; color: white; }
+.btn-primary:hover, .btn-primary:active { background: #2563EB; transform: translateY(-1px); }
+.btn-secondary { background: #0F1F3D; color: #94A3B8; border: 1.5px solid #1E2D4A; flex: 0.75; }
+.btn-secondary:hover { border-color: #1B4FD8; color: #FFFFFF; }
+.btn-success { background: #059669; color: white; }
+.btn-success:hover, .btn-success:active { background: #10B981; transform: translateY(-1px); }
+.btn-outline { background: rgba(27,79,216,0.1); color: #60A5FA; border: 1.5px solid #1B4FD8; }
+.btn-outline:hover { background: #1B4FD8; color: white; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+#toast {
+  position: fixed; bottom: 90px; left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: #059669; color: white; padding: 11px 22px; border-radius: 100px;
+  font-size: 14px; font-weight: 500; opacity: 0; pointer-events: none;
+  transition: all 0.3s ease; white-space: nowrap; z-index: 1000;
+  box-shadow: 0 4px 20px rgba(5,150,105,0.4);
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ============================================================
+   PRINT TEMPLATES (hidden on screen)
+   ============================================================ */
+.print-tpl { display: none; }
+
+/* ============================================================
+   RESPONSIVE HELPERS
+   ============================================================ */
+@media (max-width: 360px) {
+  .home-brand { font-size: 26px; }
+  .step-heading { font-size: 22px; }
+  .btn { font-size: 14px; padding: 14px 12px; }
+  .product-card-name { font-size: 15px; }
+}
+
+/* ============================================================
+   PRINT STYLES
+   ============================================================ */
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+  body { background: white !important; color: #111827 !important; font-family: 'Inter', sans-serif; }
+
+  /* Hide everything except the active print template */
+  .screen, #toast, .bottom-bar, .topbar { display: none !important; }
+  .print-tpl { display: none !important; }
+  .print-tpl.printing { display: block !important; }
+
+  /* ---- Print Layout ---- */
+  .p-page { padding: 36px 44px; max-width: 800px; margin: 0 auto; }
+
+  .p-hdr {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding-bottom: 20px; border-bottom: 3px solid #1B4FD8; margin-bottom: 32px;
+  }
+  .p-hdr-brand { display: flex; align-items: center; gap: 14px; }
+  .p-hdr-logo {
+    width: 80px; height: 44px; background: #F8FAFC; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; padding: 6px 10px;
+    border: 1px solid #E5E7EB;
+  }
+  .p-hdr-logo img { width: 100%; height: auto; object-fit: contain; }
+  .p-hdr-name { font-size: 22px; font-weight: 800; color: #0A1628; }
+  .p-hdr-type { font-size: 13px; color: #6B7280; margin-top: 2px; }
+  .p-hdr-meta { text-align: right; }
+  .p-hdr-docno { font-size: 11px; color: #9CA3AF; margin-bottom: 4px; }
+  .p-hdr-date { font-size: 14px; font-weight: 600; color: #0A1628; }
+
+  .p-sec { margin-bottom: 26px; }
+  .p-sec-hd {
+    font-size: 11px; font-weight: 700; color: #1B4FD8; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 12px; padding-bottom: 6px;
+    border-bottom: 1px solid #E5E7EB;
+  }
+
+  .p-grid { display: grid; gap: 10px; }
+  .p-grid-2 { grid-template-columns: 1fr 1fr; }
+  .p-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .p-grid-1 { grid-template-columns: 1fr; }
+
+  .p-fld { background: #F9FAFB; border-radius: 8px; padding: 10px 12px; }
+  .p-fld-lbl { font-size: 10px; font-weight: 700; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .p-fld-val { font-size: 14px; color: #111827; font-weight: 500; }
+
+  .p-chklist { list-style: none; }
+  .p-chk {
+    display: flex; align-items: flex-start; gap: 10px; padding: 6px 0;
+    font-size: 13px; color: #374151; border-bottom: 1px solid #F3F4F6;
+  }
+  .p-chk:last-child { border-bottom: none; }
+  .p-chk-box {
+    width: 15px; height: 15px; border: 1.5px solid #D1D5DB; border-radius: 4px;
+    flex-shrink: 0; margin-top: 2px; display: flex; align-items: center;
+    justify-content: center; font-size: 10px; font-weight: 800;
+  }
+  .p-chk-box.done { background: #10B981; border-color: #10B981; color: white; }
+
+  .p-product-name {
+    font-size: 14px; font-weight: 700; color: #1B4FD8;
+    margin-top: 14px; margin-bottom: 6px;
+  }
+
+  .p-ftr {
+    margin-top: 48px; padding-top: 14px; border-top: 1px solid #E5E7EB;
+    display: flex; justify-content: space-between; font-size: 11px; color: #9CA3AF;
+  }
+  .p-sig-row { display: flex; justify-content: space-between; margin-top: 40px; }
+  .p-sig { text-align: center; }
+  .p-sig-line { width: 180px; border-top: 1px solid #9CA3AF; padding-top: 6px; font-size: 11px; color: #9CA3AF; }
+
+  @page { margin: 0.5in; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================================================================
+     SCREEN: HOME
+     ================================================================ -->
+<div id="s-home" class="screen active">
+  <div class="scroll-content">
+    <div class="home-hero">
+      <div class="home-logo">
+        <img src="https://eu.marstekenergy.com/cdn/shop/files/Group_1_3293de05-ae80-4b2f-9984-ae9259280dc6_small.png?v=1684374869" alt="Marstek Energy">
+      </div>
+      <div class="home-brand">Field App</div>
+      <p class="home-tagline">Installation and site assessment tools for Marstek technicians.</p>
+    </div>
+
+    <div class="home-cards">
+      <button class="home-card" onclick="showScreen('s-sitevisit')">
+        <div class="home-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/>
+            <rect x="9" y="3" width="6" height="4" rx="1" stroke="#3B82F6" stroke-width="2"/>
+            <path d="M9 12h6M9 16h4" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="home-card-body">
+          <div class="home-card-title">Site Visit Form</div>
+          <div class="home-card-desc">Pre-installation assessment — roof, shading, load, and site notes.</div>
+        </div>
+        <div class="home-card-arrow">›</div>
+      </button>
+
+      <button class="home-card" onclick="showScreen('s-checklist'); showStep(1)">
+        <div class="home-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 11l3 3L22 4" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="home-card-body">
+          <div class="home-card-title">Installation Checklist</div>
+          <div class="home-card-desc">Full 5-step workflow — profile, products, sign-off, handover, after-sales.</div>
+        </div>
+        <div class="home-card-arrow">›</div>
+      </button>
+    </div>
+
+    <button class="home-faq-btn" onclick="showScreen('s-faq')">
+      Customer FAQ Reference
+    </button>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN: SITE VISIT FORM
+     ================================================================ -->
+<div id="s-sitevisit" class="screen">
+  <div class="topbar">
+    <button class="topbar-back" onclick="showScreen('s-home')">‹</button>
+    <span class="topbar-title">Site Visit Assessment</span>
+  </div>
+  <div class="scroll-content" style="padding: 0 20px;">
+    <div class="sv-hero">
+      <div class="sv-title">Site Assessment</div>
+      <p class="sv-sub">Complete all fields before installation planning. This generates a standalone PDF report.</p>
+    </div>
+
+    <div class="form-section-lbl">Assessor & Date</div>
+    <div class="field-row">
+      <div class="field">
+        <label class="lbl">Date of Visit</label>
+        <input class="inp" type="date" name="sv-date" id="sv-date">
+      </div>
+      <div class="field">
+        <label class="lbl">Assessor Name</label>
+        <input class="inp" type="text" name="sv-assessor" id="sv-assessor" placeholder="Full name">
+      </div>
+    </div>
+
+    <div class="form-section-lbl">Site Information</div>
+    <div class="field">
+      <label class="lbl">Site Address</label>
+      <textarea class="txta" name="sv-address" id="sv-address" rows="3" placeholder="Full property address including barangay, city, province"></textarea>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label class="lbl">Roof Type</label>
+        <select class="sel" name="sv-roof" id="sv-roof">
+          <option value="">Select…</option>
+          <option>Concrete / CHB</option>
+          <option>Galvanized Iron</option>
+          <option>Asphalt Shingle</option>
+          <option>Clay / Concrete Tile</option>
+          <option>Polycarbonate / Fiber</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="lbl">Roof Condition</label>
+        <select class="sel" name="sv-roof-cond" id="sv-roof-cond">
+          <option value="">Select…</option>
+          <option>Excellent</option>
+          <option>Good</option>
+          <option>Fair</option>
+          <option>Needs Repair</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label class="lbl">Roof Pitch (°)</label>
+        <input class="inp" type="number" name="sv-pitch" id="sv-pitch" placeholder="e.g. 15" min="0" max="90">
+      </div>
+      <div class="field">
+        <label class="lbl">Orientation</label>
+        <select class="sel" name="sv-orient" id="sv-orient">
+          <option value="">Select…</option>
+          <option>South-facing</option>
+          <option>South-East</option>
+          <option>South-West</option>
+          <option>East-facing</option>
+          <option>West-facing</option>
+          <option>Flat / Near-flat</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-section-lbl">Shading & Load</div>
+    <div class="field-row">
+      <div class="field">
+        <label class="lbl">Shading Assessment</label>
+        <select class="sel" name="sv-shading" id="sv-shading">
+          <option value="">Select…</option>
+          <option>None — Full sun all day</option>
+          <option>Minimal — &lt;2 hrs shading</option>
+          <option>Moderate — 2–4 hrs shading</option>
+          <option>Heavy — &gt;4 hrs shading</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="lbl">Shading Source</label>
+        <input class="inp" type="text" name="sv-shade-src" id="sv-shade-src" placeholder="e.g. Tree, building">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label class="lbl">Est. Daily Load (kWh)</label>
+        <input class="inp" type="number" name="sv-load" id="sv-load" placeholder="e.g. 12.5" step="0.1" min="0">
+      </div>
+      <div class="field">
+        <label class="lbl">Proposed System (kWp)</label>
+        <input class="inp" type="number" name="sv-system" id="sv-system" placeholder="e.g. 3.0" step="0.5" min="0">
+      </div>
+    </div>
+    <div class="field">
+      <label class="lbl">Meralco Account No.</label>
+      <input class="inp" type="text" name="sv-meralco" id="sv-meralco" placeholder="For net-metering eligibility check">
+    </div>
+    <div class="field">
+      <label class="lbl">Average Monthly Bill (₱)</label>
+      <input class="inp" type="number" name="sv-bill" id="sv-bill" placeholder="e.g. 5500" min="0">
+    </div>
+
+    <div class="form-section-lbl">Site Photos</div>
+    <div class="photo-zone" onclick="showToast('Photo upload will connect to device camera in production')">
+      <div style="margin-bottom:10px;">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12" cy="13" r="4" stroke="#94A3B8" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="photo-zone-lbl">Attach site photos</div>
+      <div class="photo-zone-sub">Roof, electrical panel, shading sources, access routes</div>
+    </div>
+
+    <div class="form-section-lbl" style="margin-top: 4px;">Assessor Notes & Recommendations</div>
+    <div class="field">
+      <label class="lbl">Notes</label>
+      <textarea class="txta" name="sv-notes" id="sv-notes" rows="5" placeholder="Structural concerns, special equipment needed, proposed layout, remarks…" style="min-height: 120px;"></textarea>
+    </div>
+
+    <div style="height: 16px;"></div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="btn btn-secondary" style="flex:0.6" onclick="showScreen('s-home')">‹ Back</button>
+    <button class="btn btn-outline" onclick="printSiteVisit()">⬇ Save to PDF</button>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN: INSTALLATION CHECKLIST
+     ================================================================ -->
+<div id="s-checklist" class="screen">
+  <div class="topbar">
+    <button class="topbar-back" onclick="showScreen('s-home')">‹</button>
+    <span class="topbar-title">Installation Checklist</span>
+    <span class="topbar-badge" id="progress-count">1 / 5</span>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-row">
+      <span class="progress-label" id="progress-label">Customer Profile</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+    </div>
+  </div>
+  <div class="step-dots" id="step-dots">
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+  </div>
+
+  <div class="scroll-content">
+
+    <!-- ── STEP 1: CUSTOMER PROFILE ── -->
+    <div id="step-1" class="step-pane active">
+      <div class="step-eyebrow">Step 1 of 5</div>
+      <div class="step-heading">Customer Profile</div>
+      <p class="step-sub">Fill in the customer details. These will appear on the final installation report.</p>
+
+      <div class="field">
+        <label class="lbl">Customer Name</label>
+        <input class="inp" type="text" name="cp-name" id="cp-name" placeholder="Full name">
+      </div>
+      <div class="field">
+        <label class="lbl">Property Address</label>
+        <textarea class="txta" name="cp-address" id="cp-address" placeholder="Street, barangay, city, province" rows="2" style="min-height: 72px;"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="lbl">Contact Number</label>
+          <input class="inp" type="tel" name="cp-phone" id="cp-phone" placeholder="+63 9XX XXX XXXX">
+        </div>
+        <div class="field">
+          <label class="lbl">Email (optional)</label>
+          <input class="inp" type="email" name="cp-email" id="cp-email" placeholder="email@example.com">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="lbl">System Size</label>
+          <input class="inp" type="text" name="cp-system" id="cp-system" placeholder="e.g. 3kWp + B5000">
+        </div>
+        <div class="field">
+          <label class="lbl">Installation Date</label>
+          <input class="inp" type="date" name="cp-date" id="cp-date">
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl">Lead Installer Name</label>
+        <input class="inp" type="text" name="cp-installer" id="cp-installer" placeholder="Technician name">
+      </div>
+      <div class="field">
+        <label class="lbl">Work Order / Job No.</label>
+        <input class="inp" type="text" name="cp-jobno" id="cp-jobno" placeholder="e.g. MRS-2025-0421">
+      </div>
+    </div>
+
+    <!-- ── STEP 2: PRODUCT SELECTION ── -->
+    <div id="step-2" class="step-pane">
+      <div class="step-eyebrow">Step 2 of 5</div>
+      <div class="step-heading">Product Selection</div>
+      <p class="step-sub">Tap a product card to select it. Its installation checklist will expand below.</p>
+      <div class="product-list" id="product-list"></div>
+      <div style="height: 8px;"></div>
+    </div>
+
+    <!-- ── STEP 3: INSTALLATION SIGN-OFF ── -->
+    <div id="step-3" class="step-pane">
+      <div class="step-eyebrow">Step 3 of 5</div>
+      <div class="step-heading">Installation Sign-Off</div>
+      <p class="step-sub">Verify all wiring, commissioning, and safety items before proceeding.</p>
+      <div id="step-3-checks"></div>
+    </div>
+
+    <!-- ── STEP 4: CUSTOMER HANDOVER ── -->
+    <div id="step-4" class="step-pane">
+      <div class="step-eyebrow">Step 4 of 5</div>
+      <div class="step-heading">Customer Handover</div>
+      <p class="step-sub">Walk the customer through the system and complete all handover items.</p>
+      <div id="step-4-checks"></div>
+    </div>
+
+    <!-- ── STEP 5: AFTER-SALES ── -->
+    <div id="step-5" class="step-pane">
+      <div class="step-eyebrow">Step 5 of 5</div>
+      <div class="step-heading">After-Sales Setup</div>
+      <p class="step-sub">Complete service setup, fault reporting guidance, and escalation contacts.</p>
+      <div id="step-5-checks"></div>
+
+      <div style="margin-top: 20px;">
+        <div class="cl-section-hd">Escalation Contacts</div>
+        <div class="contact-card">
+          <div class="contact-icon">TEL</div>
+          <div>
+            <div class="contact-name">Customer Hotline</div>
+            <div class="contact-detail">1800-MARSTEK (1800-627-8335)</div>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-icon">@</div>
+          <div>
+            <div class="contact-name">Technical Support Email</div>
+            <div class="contact-detail">support@marstek.ph</div>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-icon">SVC</div>
+          <div>
+            <div class="contact-name">Field Service Dispatch</div>
+            <div class="contact-detail">Coordinate via Marstek Operations App</div>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-icon">WTY</div>
+          <div>
+            <div class="contact-name">Warranty Claims</div>
+            <div class="contact-detail">warranty@marstek.ph · Ref: Job No. required</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <div class="cl-section-hd">Service Schedule</div>
+        <div class="info-card">
+          <div class="sched-item">
+            <div class="sched-badge">3 MO</div>
+            <div class="sched-text">First post-installation check-in — system performance review, app data check</div>
+          </div>
+          <div class="sched-item">
+            <div class="sched-badge">6 MO</div>
+            <div class="sched-text">Solar panel cleaning and visual inspection of all connections</div>
+          </div>
+          <div class="sched-item">
+            <div class="sched-badge">1 YR</div>
+            <div class="sched-text">Full annual inspection — electrical, mechanical, performance benchmarking</div>
+          </div>
+          <div class="sched-item">
+            <div class="sched-badge">5 YR</div>
+            <div class="sched-text">Warranty review and system upgrade consultation</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 6px; margin-bottom: 20px;">
+        <div class="cl-section-hd" style="margin-bottom: 12px;">Key Reminders for Customer</div>
+        <div class="tip-row">
+          <div class="tip-txt"><strong>Keep charge between 20–90%</strong> for best battery longevity during daily cycling.</div>
+        </div>
+        <div class="tip-row">
+          <div class="tip-txt"><strong>Drop in daily solar production &gt;20%?</strong> Call for service — panels may need cleaning or there may be a fault.</div>
+        </div>
+        <div class="tip-row">
+          <div class="tip-txt"><strong>Rapid blinking or beeping alarm?</strong> Do not ignore alarm indicators. Check the app and call the hotline if code is unknown.</div>
+        </div>
+        <div class="tip-row">
+          <div class="tip-txt"><strong>Operating range: 0°C–40°C.</strong> Keep battery away from direct sunlight, gas stoves, and enclosed hot spaces.</div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /.scroll-content -->
+
+  <div class="bottom-bar" id="checklist-bar">
+    <button class="btn btn-secondary" id="btn-back" onclick="prevStep()">‹ Back</button>
+    <button class="btn btn-primary" id="btn-next" onclick="nextStep()">Next ›</button>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN: FAQ
+     ================================================================ -->
+<div id="s-faq" class="screen">
+  <div class="topbar">
+    <button class="topbar-back" onclick="showScreen('s-home')">‹</button>
+    <span class="topbar-title">Customer FAQ</span>
+  </div>
+  <div class="scroll-content" style="padding-bottom: 40px;">
+    <div class="faq-intro">
+      <div class="faq-intro-title">Common Questions</div>
+      <p class="faq-intro-sub">Reference guide for answering customer questions during handover. Not printed in any report.</p>
+    </div>
+    <div class="faq-list" id="faq-list"></div>
+  </div>
+</div>
+
+<!-- ================================================================
+     PRINT TEMPLATE: SITE VISIT REPORT
+     ================================================================ -->
+<div id="print-sv" class="print-tpl">
+  <div class="p-page">
+    <div class="p-hdr">
+      <div class="p-hdr-brand">
+        <div class="p-hdr-logo"><img src="https://eu.marstekenergy.com/cdn/shop/files/Group_1_3293de05-ae80-4b2f-9984-ae9259280dc6_small.png?v=1684374869" alt="Marstek" style="width:32px;height:auto;"></div>
+        <div>
+          <div class="p-hdr-name">Marstek Solar</div>
+          <div class="p-hdr-type">Pre-Installation Site Assessment Report</div>
+        </div>
+      </div>
+      <div class="p-hdr-meta">
+        <div class="p-hdr-docno" id="psv-docno">Doc No: SV-—</div>
+        <div class="p-hdr-date" id="psv-date">—</div>
+      </div>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-hd">Assessor Information</div>
+      <div class="p-grid p-grid-2">
+        <div class="p-fld"><div class="p-fld-lbl">Assessor Name</div><div class="p-fld-val" id="psv-assessor">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Date of Visit</div><div class="p-fld-val" id="psv-visit-date">—</div></div>
+      </div>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-hd">Site Information</div>
+      <div class="p-grid p-grid-1" style="margin-bottom: 10px;">
+        <div class="p-fld"><div class="p-fld-lbl">Site Address</div><div class="p-fld-val" id="psv-address">—</div></div>
+      </div>
+      <div class="p-grid p-grid-3">
+        <div class="p-fld"><div class="p-fld-lbl">Roof Type</div><div class="p-fld-val" id="psv-roof">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Roof Condition</div><div class="p-fld-val" id="psv-roof-cond">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Orientation</div><div class="p-fld-val" id="psv-orient">—</div></div>
+      </div>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-hd">Shading & Technical Assessment</div>
+      <div class="p-grid p-grid-3">
+        <div class="p-fld"><div class="p-fld-lbl">Shading Level</div><div class="p-fld-val" id="psv-shading">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Shading Source</div><div class="p-fld-val" id="psv-shade-src">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Roof Pitch</div><div class="p-fld-val" id="psv-pitch">—</div></div>
+      </div>
+      <div class="p-grid p-grid-3" style="margin-top: 10px;">
+        <div class="p-fld"><div class="p-fld-lbl">Est. Daily Load (kWh)</div><div class="p-fld-val" id="psv-load">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Proposed System (kWp)</div><div class="p-fld-val" id="psv-system">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Avg. Monthly Bill (₱)</div><div class="p-fld-val" id="psv-bill">—</div></div>
+      </div>
+      <div class="p-grid p-grid-1" style="margin-top: 10px;">
+        <div class="p-fld"><div class="p-fld-lbl">Meralco Account No.</div><div class="p-fld-val" id="psv-meralco">—</div></div>
+      </div>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-hd">Assessor Notes & Recommendations</div>
+      <div class="p-fld p-grid-1"><div class="p-fld-val" id="psv-notes" style="white-space: pre-wrap; min-height: 60px;">—</div></div>
+    </div>
+
+    <div class="p-sig-row">
+      <div class="p-sig"><div class="p-sig-line">Assessor Signature</div></div>
+      <div class="p-sig"><div class="p-sig-line">Customer / Authorized Representative</div></div>
+      <div class="p-sig"><div class="p-sig-line">Date</div></div>
+    </div>
+
+    <div class="p-ftr">
+      <span>Marstek Solar Philippines · support@marstek.ph · 1800-MARSTEK</span>
+      <span>Generated by Marstek Field App · <span id="psv-gen-date">—</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     PRINT TEMPLATE: INSTALLATION & CUSTOMER REPORT
+     ================================================================ -->
+<div id="print-ir" class="print-tpl">
+  <div class="p-page">
+    <div class="p-hdr">
+      <div class="p-hdr-brand">
+        <div class="p-hdr-logo"><img src="https://eu.marstekenergy.com/cdn/shop/files/Group_1_3293de05-ae80-4b2f-9984-ae9259280dc6_small.png?v=1684374869" alt="Marstek" style="width:32px;height:auto;"></div>
+        <div>
+          <div class="p-hdr-name">Marstek Solar</div>
+          <div class="p-hdr-type">Installation &amp; Customer Service Report</div>
+        </div>
+      </div>
+      <div class="p-hdr-meta">
+        <div class="p-hdr-docno" id="pir-docno">Doc No: IR-—</div>
+        <div class="p-hdr-date" id="pir-date">—</div>
+      </div>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-hd">Customer Information</div>
+      <div class="p-grid p-grid-2">
+        <div class="p-fld"><div class="p-fld-lbl">Customer Name</div><div class="p-fld-val" id="pir-name">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Contact Number</div><div class="p-fld-val" id="pir-phone">—</div></div>
+      </div>
+      <div class="p-grid p-grid-1" style="margin-top: 10px;">
+        <div class="p-fld"><div class="p-fld-lbl">Property Address</div><div class="p-fld-val" id="pir-address">—</div></div>
+      </div>
+      <div class="p-grid p-grid-3" style="margin-top: 10px;">
+        <div class="p-fld"><div class="p-fld-lbl">System Size</div><div class="p-fld-val" id="pir-system">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Installation Date</div><div class="p-fld-val" id="pir-install-date">—</div></div>
+        <div class="p-fld"><div class="p-fld-lbl">Work Order No.</div><div class="p-fld-val" id="pir-jobno">—</div></div>
+      </div>
+      <div class="p-grid p-grid-1" style="margin-top: 10px;">
+        <div class="p-fld"><div class="p-fld-lbl">Lead Installer</div><div class="p-fld-val" id="pir-installer">—</div></div>
+      </div>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-hd">Products Installed</div>
+      <div id="pir-products">—</div>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-hd">Installation Sign-Off</div>
+      <ul class="p-chklist" id="pir-signoff"></ul>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-hd">Customer Handover</div>
+      <ul class="p-chklist" id="pir-handover"></ul>
+    </div>
+
+    <div class="p-sec">
+      <div class="p-sec-hd">After-Sales Setup</div>
+      <ul class="p-chklist" id="pir-aftersales"></ul>
+    </div>
+
+    <div class="p-sig-row">
+      <div class="p-sig"><div class="p-sig-line">Lead Installer</div></div>
+      <div class="p-sig"><div class="p-sig-line">Customer Signature</div></div>
+      <div class="p-sig"><div class="p-sig-line">Date</div></div>
+    </div>
+
+    <div class="p-ftr">
+      <span>Marstek Solar Philippines · support@marstek.ph · 1800-MARSTEK</span>
+      <span>Customer: <span id="pir-footer-name">—</span> · <span id="pir-gen-date">—</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ================================================================
+     JAVASCRIPT
+     ================================================================ -->
+<script>
+/* ─── DATA ─────────────────────────────────────────────────── */
+
+const STEPS = [
+  'Customer Profile',
+  'Product Selection',
+  'Installation Sign-Off',
+  'Customer Handover',
+  'After-Sales'
+];
+
+const PRODUCTS = [
+  {
+    id: 'venus-e-mini',
+    name: 'VENUS E Mini',
+    spec: '1.5kW · 2kWh · Plug-in Battery',
+    family: 'venus',
+    sections: [
+      {
+        title: 'Pre-Installation',
+        items: [
+          'Verify serial number matches work order documentation',
+          'Inspect unit on all sides for physical or shipping damage',
+          'Confirm accessories present: AC cable, CT clamp meter, Wi-Fi antenna, manual, app setup card',
+          'Identify a suitable 16A wall socket near the distribution board',
+          'Confirm Wi-Fi signal coverage is adequate at the intended installation location'
+        ]
+      },
+      {
+        title: 'CT Meter & Wiring',
+        items: [
+          'Isolate main distribution board — confirm power is OFF at main breaker',
+          'Route CT clamp cable from unit location to main distribution board',
+          'Clamp CT sensor around the main grid import live conductor (arrow pointing grid-side)',
+          'Secure CT cable away from sharp edges and moving parts inside board',
+          'Restore main power to distribution board'
+        ]
+      },
+      {
+        title: 'Unit Placement',
+        items: [
+          'Position unit on flat, stable floor surface OR mount on wall bracket',
+          'Ensure minimum 20 cm clearance on all sides for ventilation',
+          'Connect CT meter cable to the CT port on the unit rear panel',
+          'Connect AC power cable to unit, then plug into wall socket — do not power on yet',
+          'Confirm all cable connections are secure before energising'
+        ]
+      },
+      {
+        title: 'Commissioning',
+        items: [
+          'Power on unit — confirm display panel activates without error',
+          'Open Marstek app and add device via QR code scan or serial number entry',
+          'Connect unit to customer Wi-Fi — confirm solid green Wi-Fi indicator',
+          'Complete app setup wizard: grid voltage (230V / 60Hz), CT orientation, location',
+          'Verify CT meter reading matches estimated household grid import (within 10%)',
+          'Set charge/discharge schedule or enable AI energy management mode',
+          'Run initial charge/discharge cycle test — confirm unit responds to app commands',
+          'Test backup switchover — confirm seamless 15ms handover to battery',
+          'Set charge limit 90%, discharge floor 20%',
+          'Confirm no error codes or alerts in app dashboard',
+          'Record serial number, Wi-Fi SSID, and app account on installation form'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'venus-e-40',
+    name: 'VENUS E 4.0',
+    spec: '3kW · 5kWh · Plug-in Battery',
+    family: 'venus',
+    sections: [
+      {
+        title: 'Pre-Installation',
+        items: [
+          'Verify serial number matches work order',
+          'Inspect unit on all surfaces for damage',
+          'Confirm accessories: AC cable, CT clamp, wall bracket hardware, manual',
+          'Confirm installation location: 16A dedicated circuit recommended, stable surface',
+          'Verify Wi-Fi coverage at installation point',
+          'Confirm customer\'s average daily consumption matches system sizing'
+        ]
+      },
+      {
+        title: 'CT Meter & Wiring',
+        items: [
+          'Isolate main distribution board — confirm power is OFF',
+          'Route CT clamp cable to main board — maximum 5 m cable run',
+          'Install CT clamp on main grid import live conductor (arrow pointing grid-side)',
+          'For three-phase: install CT on all three phase conductors as instructed in manual',
+          'Cable-tie CT cable neatly inside board — clear of breakers and busbars',
+          'Restore main power to distribution board'
+        ]
+      },
+      {
+        title: 'Unit Mounting',
+        items: [
+          'If wall mount: drill and fix wall bracket anchors per template (use spirit level)',
+          'Hook unit onto wall bracket or place on flat floor surface',
+          'Ensure 20 cm minimum clearance on all sides',
+          'Route and connect CT cable to CT port on unit rear',
+          'Connect AC power cable to unit then to socket — do not power on yet',
+          'Dress all cables neatly with clips or cable trunking'
+        ]
+      },
+      {
+        title: 'Commissioning',
+        items: [
+          'Power on unit — confirm display activates with no error on startup',
+          'Scan QR code or enter serial number in Marstek app to add device',
+          'Connect to customer Wi-Fi — confirm solid connection indicator',
+          'Complete setup wizard: grid type (single/three-phase), voltage (230V / 60Hz), CT settings',
+          'Verify app shows real-time grid import/export matching household meter reading',
+          'Configure charge/discharge schedule or enable AI energy management mode',
+          'Perform test charge cycle — confirm SOC increases and no alarms',
+          'Test backup switchover — confirm 15ms handover to battery mode',
+          'Set charge limit 90%, discharge floor 20%',
+          'Confirm firmware is current via app — update if required',
+          'Record serial, Wi-Fi network, app account, and final SOC on installation form'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'venus-e-max',
+    name: 'VENUS E MAX',
+    spec: '3.6kW · 10kWh · All-in-One Plug-in Battery',
+    family: 'venus',
+    sections: [
+      {
+        title: 'Pre-Installation',
+        items: [
+          'Verify unit serial number on work order',
+          'Inspect unit on all sides for damage — confirm 10kWh integrated capacity model',
+          'Confirm floor surface can support unit weight (check spec sheet for weight)',
+          'Check accessories: AC cable, CT clamp, anti-tilt wall anchor strap, manual',
+          'Confirm a 20A dedicated circuit is available or being installed by a licensed electrician',
+          'Confirm adequate Wi-Fi coverage at the placement location'
+        ]
+      },
+      {
+        title: 'CT Meter & Wiring',
+        items: [
+          'Isolate main distribution board — confirm power off at main breaker',
+          'Route CT cable to board — keep separate from high-voltage conductors',
+          'Install CT clamp on main grid import conductor (direction arrow grid-side)',
+          'Verify CT clamp is fully closed and secured with locking clip',
+          'Restore main power after completing CT installation'
+        ]
+      },
+      {
+        title: 'Unit Installation',
+        items: [
+          'Position unit on flat floor — attach wall anti-tilt anchor strap to a wall stud or concrete anchor',
+          'Ensure 20 cm clearance all sides, 50 cm front clearance for airflow',
+          'Connect CT cable to CT port on rear panel',
+          'Connect AC power cable — do not power on yet',
+          'Label all external cable connections clearly'
+        ]
+      },
+      {
+        title: 'Commissioning',
+        items: [
+          'Power on unit — confirm all display segments activate on startup',
+          'Add device in Marstek app via QR scan or serial number',
+          'Connect to customer Wi-Fi — confirm solid connection indicator',
+          'Run setup wizard: grid configuration, CT direction, voltage (230V / 60Hz)',
+          'Verify app shows accurate household consumption on dashboard',
+          'Confirm internal 10kWh capacity displayed correctly in app',
+          'Set charge mode: recommend AI auto-optimization mode for best performance',
+          'Test backup switchover — confirm seamless transition to battery mode',
+          'Perform first charge to 90% — verify charge rate approaches 3.6kW input',
+          'Confirm firmware current in app — update if required',
+          'Record serial number, app account, and final SOC on installation form'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'mars-i-se',
+    name: 'MARS I SE',
+    spec: '6kW · 10kWh · All-in-One Residential ESS',
+    family: 'mars',
+    sections: [
+      {
+        title: 'Pre-Installation',
+        items: [
+          'Confirm structural survey signed off for inverter and battery mounting location',
+          'Verify all permits and electrical certifications are obtained and on-site',
+          'Inspect MARS I SE inverter and battery module for physical damage',
+          'Check accessories: DC cables, AC cables, battery communication cable (CAN), CT clamp set, manual',
+          'Confirm solar array string voltage does not exceed 550V (MARS I SE input limit)',
+          'Confirm battery area: shaded, ventilated, away from direct heat sources'
+        ]
+      },
+      {
+        title: 'Mechanical Installation',
+        items: [
+          'Mount inverter unit on solid wall using provided bracket — confirm level on both axes',
+          'Ensure minimum 30 cm clearance on all sides of the inverter',
+          'Position battery module on floor with anti-tilt strap anchored to wall stud',
+          'Connect battery module to inverter via CAN bus communication cable',
+          'Label all cable access points before routing'
+        ]
+      },
+      {
+        title: 'Electrical Connections',
+        items: [
+          'Connect solar string DC+ and DC− to PV input terminals — verify polarity first',
+          'Confirm string Voc is within 550V maximum before connecting',
+          'Connect battery DC cables: negative terminal first, then positive',
+          'Torque all DC terminal bolts to spec — do not over-tighten',
+          'Connect AC grid cable from main distribution board to AC grid terminals',
+          'Install CT clamp(s) on grid import conductors at distribution board',
+          'Connect AC output to critical load panel or home distribution board',
+          'Connect PE grounding conductor to chassis terminal',
+          'Label all connections at both ends — visual inspection complete, no exposed conductors'
+        ]
+      },
+      {
+        title: 'Commissioning',
+        items: [
+          'Power on battery module — confirm BMS display activates',
+          'Power on inverter — confirm display shows battery SOC and no fault codes',
+          'Complete setup wizard: grid type, voltage (230V / 60Hz), CT configuration',
+          'Open Marstek Mars App — pair system, confirm PV, battery, grid, and load all visible',
+          'Verify solar input Voc and Isc readings match string design specifications',
+          'Test backup mode — confirm grid disconnect triggers seamless battery switchover',
+          'Verify full power flow: solar → battery → load, and grid → battery → load',
+          'Set target SOC, charge limits, and time-of-use schedule if applicable',
+          'Confirm no error codes in app or on unit display',
+          'Confirm firmware current on inverter and BMS — update if required',
+          'Record all serial numbers, SOC at commissioning, and string Voc/Isc values'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'mars-i-plus',
+    name: 'MARS I PLUS',
+    spec: '6-in-1 · 550V V-Boost · Single-Phase Residential ESS',
+    family: 'mars',
+    sections: [
+      {
+        title: 'Pre-Installation',
+        items: [
+          'Confirm all electrical permits, grid connection approval, and net-metering documents obtained',
+          'Structural assessment completed for inverter mounting wall and battery placement area',
+          'Inspect all components: inverter unit, battery modules, DC combiner (if used)',
+          'Confirm solar array string voltages are within 550V V-Boost input limit',
+          'Identify heat pump or EV charger integration points if applicable (6-in-1 functions)',
+          'Plan cable routes: DC strings, AC grid, AC output, battery, CT clamps'
+        ]
+      },
+      {
+        title: 'Mechanical Installation',
+        items: [
+          'Install inverter wall bracket — confirm load-bearing anchors in studs or concrete',
+          'Hang MARS I PLUS inverter on bracket — confirm level on both axes',
+          'Position battery module(s) on floor — install anti-tilt anchor straps to wall',
+          'Maintain minimum 30 cm clearance around inverter and all battery modules',
+          'Mount DC combiner box if used — position close to array feed point',
+          'Route all conduits and cable trays before pulling cable'
+        ]
+      },
+      {
+        title: 'Electrical Connections',
+        items: [
+          'Pull DC string cables through conduit to inverter — label each string at both ends',
+          'Connect DC string positive and negative to inverter MPPT inputs — verify polarity',
+          'Confirm no string exceeds Voc input limit (550V) — test with multimeter before connecting',
+          'Connect battery DC cables: negative first, then positive',
+          'Connect battery CAN bus communication cable between module(s) and inverter',
+          'Route AC grid feed cable from main distribution board to AC grid terminals',
+          'Install CT clamps on grid import conductors at distribution board',
+          'Connect AC output to household or critical load panel',
+          'Connect PE grounding conductor to chassis on inverter and all battery modules',
+          'Torque all terminals to specification — confirm no exposed conductors anywhere'
+        ]
+      },
+      {
+        title: 'Commissioning',
+        items: [
+          'Perform continuity and insulation resistance test before energising',
+          'Power on battery module(s) — confirm BMS startup, no fault codes',
+          'Close DC circuit breakers — confirm inverter detects solar string input',
+          'Close AC grid breaker — confirm inverter synchronises with grid frequency',
+          'Open Marstek app — add system, confirm all 6 functions visible: PV, Battery, Grid, Load, and any integrated smart devices',
+          'Verify V-Boost function active — confirm string voltage is boosted correctly on display',
+          'Calibrate CT meters — verify grid import/export values match utility meter',
+          'Run full power flow test: solar charge, grid charge, battery discharge to load',
+          'Test grid disconnect — verify anti-islanding shuts down within 2 seconds',
+          'Test backup switchover — confirm seamless transition to battery backup',
+          'Configure time-of-use schedule, target SOC, and smart integrations if applicable',
+          'Confirm all firmware current on inverter and BMS — update if required',
+          'Complete and submit commissioning report with all measured values'
+        ]
+      }
+    ]
+  }
+];
+
+const SIGNOFF = [
+  {
+    title: 'Wiring & Electrical',
+    items: [
+      'All cable connections are tight and fully secure — no loose terminations anywhere',
+      'No exposed conductors or bare wires visible at any point in the installation',
+      'Cable routing is neat, protected from physical damage, and secured at required intervals',
+      'All conduits properly sealed at every entry and exit point',
+      'DC polarity verified at all connection points — positive and negative are correct',
+      'Grounding/earthing connections verified at all system components',
+      'Circuit breakers and fuses rated correctly per system specifications'
+    ]
+  },
+  {
+    title: 'Commissioning Verification',
+    items: [
+      'System voltage readings within specification — verified with calibrated multimeter',
+      'Charging current confirmed working from both solar input and grid AC input',
+      'Output voltage 230V AC (±5%) and frequency 60Hz confirmed (Philippines standard)',
+      'All operating modes tested: solar priority, grid standby, battery backup',
+      'Overload protection verified — system safely limits output or shuts down cleanly',
+      'No error codes or warning lights active on any component',
+      'Remote monitoring / Marstek app connection confirmed operational'
+    ]
+  },
+  {
+    title: 'Safety Verification',
+    items: [
+      'Installation area is clear of combustible materials within 1 metre',
+      'Adequate ventilation confirmed — no obstruction of any equipment vents',
+      'Emergency disconnect is clearly labeled and physically accessible',
+      'All required warning labels installed and legible',
+      'System requires manual restart after main disconnect — confirmed, does NOT auto-start',
+      'Work site fully cleaned and restored to original condition',
+      'All packaging, waste materials, and off-cuts removed from premises'
+    ]
+  }
+];
+
+const HANDOVER = [
+  {
+    title: 'System Walkthrough',
+    items: [
+      'Demonstrated how to safely power the system on and off',
+      'Showed battery charge level indicator and explained the percentage display',
+      'Explained all display readings, mode indicators, and status lights',
+      'Demonstrated switching between operating modes (solar, grid, battery)',
+      'Identified which outlets and circuits are connected to the Marstek system',
+      'Walked customer through Marstek mobile app — live monitoring, alerts, settings'
+    ]
+  },
+  {
+    title: 'Care & Maintenance',
+    items: [
+      'Explained optimal charge range: maintain between 20%–90% for daily use',
+      'Advised on correct installation placement and required ventilation clearances',
+      'Explained solar panel cleaning: soft damp cloth, every 3–6 months minimum',
+      'Advised safe operating temperature range (0°C to 40°C)',
+      'Explained which appliances NOT to connect (those exceeding rated output capacity)',
+      'Customer advised to contact Marstek before adding significant new electrical loads'
+    ]
+  },
+  {
+    title: 'Warranty & Documents',
+    items: [
+      'Warranty card completed (5-year coverage) — copy provided to customer',
+      'User manual handed over — key sections highlighted for customer reference',
+      'Copy of this installation report provided or sent to customer',
+      'Marstek customer support number shared: 1800-MARSTEK (1800-627-8335)',
+      'Reminder given: warranty registration must be completed via Marstek app within 30 days',
+      'Customer copy of checklist provided (PDF sent or printed)'
+    ]
+  },
+  {
+    title: 'Customer Sign-Off',
+    items: [
+      'Customer confirms system was fully demonstrated and understood',
+      'Customer confirms no visible damage to installation or equipment',
+      'Customer confirms installation is complete and satisfactory',
+      'Physical customer signature obtained on installation form',
+      'Photo of completed installation taken and uploaded to job record',
+      'Installation completion form submitted to Marstek operations team'
+    ]
+  }
+];
+
+const AFTERSALES = [
+  {
+    title: 'Service Schedule',
+    items: [
+      'Scheduled first check-in set: 3 months post-installation (performance review)',
+      'Annual inspection schedule communicated and booked or pending booking',
+      'Customer informed: solar panels require cleaning every 3–6 months',
+      'Maintenance schedule card or in-app reminder configured for customer',
+      'Customer knows to call support if daily solar production drops by more than 20%'
+    ]
+  },
+  {
+    title: 'Fault Reporting Guide',
+    items: [
+      'Demonstrated how to read and look up error codes in the Marstek app',
+      'Showed how to submit a fault or service request via the Marstek app',
+      'Explained escalation path: App self-service → Hotline → Scheduled site visit',
+      'Explained common warning indicators: rapid LED flashing, beeping alarms, reduced output',
+      'Confirmed: Marstek app installed, account created, and system successfully linked'
+    ]
+  }
+];
+
+const FAQS = [
+  {
+    q: 'How long will my Marstek battery last on a full charge?',
+    a: 'It depends on your household load. A B2500 (2.5kWh) can power a 100W refrigerator for ~25 hours, a ceiling fan for ~30 hours, or an LED TV for ~10 hours. Your installer calculated your estimated backup time during the site assessment based on your specific consumption.'
+  },
+  {
+    q: 'Can I charge my Marstek battery using solar panels?',
+    a: 'Yes! Marstek batteries feature a built-in MPPT solar input controller. Compatible solar panels connect directly to the DC solar input port. Your installer configured and verified the solar connection during installation.'
+  },
+  {
+    q: 'What happens during a Meralco power outage?',
+    a: 'Your Marstek system automatically switches to battery backup within milliseconds — most appliances will not notice the transition. Loads connected to the output circuit continue running until the battery reaches the discharge cutoff (default: 20%).'
+  },
+  {
+    q: 'How do I know when my battery needs charging?',
+    a: 'The front display shows battery percentage at all times. The Marstek app also sends push notifications when the battery drops below your alert level (default: 30%). A solid green indicator means fully charged; amber or flashing means low.'
+  },
+  {
+    q: 'Is the Marstek battery safe to use indoors?',
+    a: 'Yes. Marstek batteries use LFP (Lithium Iron Phosphate) chemistry — non-toxic, non-flammable, and significantly safer than standard lithium-ion. They are designed for indoor home use. Maintain proper ventilation and keep away from direct heat sources and sunlight.'
+  },
+  {
+    q: 'How do I clean and maintain my solar panels?',
+    a: 'Wipe panels with a soft, damp cloth every 3–6 months (more frequently in dusty areas or after heavy rain with mud). Avoid abrasive materials or high-pressure water. Schedule an annual professional inspection. Dirty panels can lose 15–25% output efficiency.'
+  },
+  {
+    q: 'What appliances can I safely connect?',
+    a: 'Any standard appliance up to your unit\'s rated output capacity. Common compatible items include LED lights, fans, TVs, phone and laptop chargers, small refrigerators, and medical devices like CPAPs. Consult Marstek before connecting high-starting-current motors such as air conditioners or water pumps.'
+  },
+  {
+    q: 'Can I expand my system in the future?',
+    a: 'Yes! The B5000 Pro supports parallel connection of two units (up to 10kWh combined). You can also add more solar panels within the rated solar input wattage limit of your system. Contact Marstek before expanding to ensure full compatibility.'
+  },
+  {
+    q: 'How long does a full charge take?',
+    a: 'From the grid (AC input): approximately 3–4 hours for B2500, and 6–8 hours for B5000. From solar: 4–8 hours on a clear day, depending on your panel wattage. The Philippines averages 4–5 peak sun hours per day in most regions.'
+  },
+  {
+    q: 'What does the Marstek warranty cover?',
+    a: 'Marstek provides a 5-year product warranty covering manufacturing defects and battery capacity retention above 80% of rated capacity. It does not cover physical damage, flooding, improper use, or unauthorized modifications. Register your warranty via the Marstek app within 30 days of installation to activate coverage.'
+  }
+];
+
+/* ─── STATE ─────────────────────────────────────────────────── */
+const state = {
+  step: 1,
+  selectedProducts: new Set(),
+  checks: {}
+};
+
+/* ─── NAVIGATION ─────────────────────────────────────────────── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+}
+
+function showStep(n) {
+  state.step = n;
+  document.querySelectorAll('.step-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('step-' + n).classList.add('active');
+  updateProgress();
+  updateNavBtns();
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+}
+
+function nextStep() {
+  if (state.step < STEPS.length) {
+    showStep(state.step + 1);
+  } else {
+    printInstallation();
+  }
+}
+
+function prevStep() {
+  if (state.step > 1) showStep(state.step - 1);
+}
+
+function updateProgress() {
+  const pct = ((state.step - 1) / (STEPS.length - 1)) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = STEPS[state.step - 1];
+  document.getElementById('progress-count').textContent = state.step + ' / ' + STEPS.length;
+
+  document.querySelectorAll('.step-dot').forEach(function(dot, i) {
+    dot.classList.remove('is-active', 'is-done');
+    if (i + 1 === state.step) dot.classList.add('is-active');
+    else if (i + 1 < state.step) dot.classList.add('is-done');
+  });
+}
+
+function updateNavBtns() {
+  const isLast = state.step === STEPS.length;
+  const back = document.getElementById('btn-back');
+  const next = document.getElementById('btn-next');
+
+  back.style.display = state.step === 1 ? 'none' : '';
+  next.style.flex = state.step === 1 ? '1' : '';
+
+  if (isLast) {
+    next.textContent = '⬇ Generate Report';
+    next.className = 'btn btn-success';
+  } else {
+    next.textContent = 'Next ›';
+    next.className = 'btn btn-primary';
+  }
+}
+
+/* ─── PRODUCT SELECTION ─────────────────────────────────────── */
+function toggleProduct(id) {
+  var card = document.getElementById('prod-' + id);
+  if (state.selectedProducts.has(id)) {
+    state.selectedProducts.delete(id);
+    card.classList.remove('selected');
+  } else {
+    state.selectedProducts.add(id);
+    card.classList.add('selected');
+  }
+}
+
+/* ─── CHECK ITEMS ────────────────────────────────────────────── */
+function toggleCheck(key, el) {
+  state.checks[key] = !state.checks[key];
+  if (state.checks[key]) {
+    el.classList.add('checked');
+  } else {
+    el.classList.remove('checked');
+  }
+}
+
+/* ─── FAQ ────────────────────────────────────────────────────── */
+function toggleFaq(i) {
+  var item = document.querySelector('.faq-item[data-faq="' + i + '"]');
+  var wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(function(fi) { fi.classList.remove('open'); });
+  if (!wasOpen) item.classList.add('open');
+}
+
+/* ─── TOAST ──────────────────────────────────────────────────── */
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2600);
+}
+
+/* ─── HELPERS ────────────────────────────────────────────────── */
+function val(id) {
+  var el = document.getElementById(id);
+  return el ? (el.value.trim() || '—') : '—';
+}
+function fmtDate(str) {
+  if (!str || str === '—') return '—';
+  try {
+    return new Date(str + 'T00:00:00').toLocaleDateString('en-PH', {year:'numeric',month:'long',day:'numeric'});
+  } catch(e) { return str; }
+}
+function today() {
+  return new Date().toLocaleDateString('en-PH', {year:'numeric',month:'long',day:'numeric'});
+}
+function genDocNo(prefix) {
+  return prefix + '-' + new Date().getFullYear() + '-' + String(Math.floor(Math.random()*9000)+1000);
+}
+
+/* ─── BUILD CHECKLIST ITEM HTML ─────────────────────────────── */
+function buildCheckItem(key, label) {
+  var isChecked = state.checks[key] ? ' checked' : '';
+  return '<div class="chk-item' + isChecked + '" data-check="' + key + '" onclick="toggleCheck(\'' + key + '\', this)">' +
+    '<div class="chk-box"></div>' +
+    '<span class="chk-lbl">' + label + '</span>' +
+    '</div>';
+}
+
+/* ─── PRINT: SITE VISIT ──────────────────────────────────────── */
+function printSiteVisit() {
+  var docNo = genDocNo('SV');
+  var visitDate = val('sv-date');
+
+  document.getElementById('psv-docno').textContent = 'Doc No: ' + docNo;
+  document.getElementById('psv-date').textContent = fmtDate(visitDate) !== '—' ? fmtDate(visitDate) : today();
+  document.getElementById('psv-assessor').textContent = val('sv-assessor');
+  document.getElementById('psv-visit-date').textContent = fmtDate(val('sv-date'));
+  document.getElementById('psv-address').textContent = val('sv-address');
+  document.getElementById('psv-roof').textContent = val('sv-roof');
+  document.getElementById('psv-roof-cond').textContent = val('sv-roof-cond');
+  document.getElementById('psv-orient').textContent = val('sv-orient');
+  document.getElementById('psv-shading').textContent = val('sv-shading');
+  document.getElementById('psv-shade-src').textContent = val('sv-shade-src');
+  document.getElementById('psv-pitch').textContent = val('sv-pitch') !== '—' ? val('sv-pitch') + '°' : '—';
+  document.getElementById('psv-load').textContent = val('sv-load') !== '—' ? val('sv-load') + ' kWh/day' : '—';
+  document.getElementById('psv-system').textContent = val('sv-system') !== '—' ? val('sv-system') + ' kWp' : '—';
+  document.getElementById('psv-bill').textContent = val('sv-bill') !== '—' ? '₱' + val('sv-bill') : '—';
+  document.getElementById('psv-meralco').textContent = val('sv-meralco');
+  document.getElementById('psv-notes').textContent = val('sv-notes');
+  document.getElementById('psv-gen-date').textContent = today();
+
+  var tmpl = document.getElementById('print-sv');
+  tmpl.classList.add('printing');
+  setTimeout(function() {
+    window.print();
+    setTimeout(function() { tmpl.classList.remove('printing'); }, 800);
+  }, 80);
+}
+
+/* ─── PRINT: INSTALLATION REPORT ────────────────────────────── */
+function printInstallation() {
+  var docNo = genDocNo('IR');
+  var customerName = val('cp-name');
+
+  document.getElementById('pir-docno').textContent = 'Doc No: ' + docNo;
+  document.getElementById('pir-date').textContent = today();
+  document.getElementById('pir-name').textContent = customerName;
+  document.getElementById('pir-phone').textContent = val('cp-phone');
+  document.getElementById('pir-address').textContent = val('cp-address');
+  document.getElementById('pir-system').textContent = val('cp-system');
+  document.getElementById('pir-install-date').textContent = fmtDate(val('cp-date'));
+  document.getElementById('pir-jobno').textContent = val('cp-jobno');
+  document.getElementById('pir-installer').textContent = val('cp-installer');
+  document.getElementById('pir-footer-name').textContent = customerName;
+  document.getElementById('pir-gen-date').textContent = today();
+
+  // Products installed
+  var prodHTML = '';
+  if (state.selectedProducts.size === 0) {
+    prodHTML = '<p style="font-size:13px;color:#6B7280;">No products selected.</p>';
+  } else {
+    PRODUCTS.forEach(function(p) {
+      if (!state.selectedProducts.has(p.id)) return;
+      var pBadge = p.family === 'venus' ? 'V' : 'M';
+      var pBadgeColor = p.family === 'venus' ? '#0D9488' : '#DC2626';
+      prodHTML += '<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #F3F4F6;">';
+      prodHTML += '<div style="width:32px;height:32px;border-radius:8px;background:#F1F5F9;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:' + pBadgeColor + ';">' + pBadge + '</div>';
+      prodHTML += '<div><div style="font-size:14px;font-weight:700;color:#111827;">' + p.name + '</div>';
+      prodHTML += '<div style="font-size:12px;color:#6B7280;">' + p.spec + '</div></div></div>';
+    });
+  }
+  document.getElementById('pir-products').innerHTML = prodHTML;
+
+  // Sign-off checklist
+  var soHTML = '';
+  SIGNOFF.forEach(function(sec, si) {
+    soHTML += '<li style="list-style:none;font-size:12px;font-weight:700;color:#1B4FD8;text-transform:uppercase;letter-spacing:0.8px;padding:10px 0 4px;">' + sec.title + '</li>';
+    sec.items.forEach(function(item, ii) {
+      var key = 's3-' + si + '-' + ii;
+      var done = state.checks[key] ? true : false;
+      soHTML += '<li class="p-chk"><div class="p-chk-box' + (done ? ' done' : '') + '">' + (done ? '✓' : '') + '</div><span>' + item + '</span></li>';
+    });
+  });
+  document.getElementById('pir-signoff').innerHTML = soHTML;
+
+  // Handover checklist
+  var hoHTML = '';
+  HANDOVER.forEach(function(sec, si) {
+    hoHTML += '<li style="list-style:none;font-size:12px;font-weight:700;color:#1B4FD8;text-transform:uppercase;letter-spacing:0.8px;padding:10px 0 4px;">' + sec.title + '</li>';
+    sec.items.forEach(function(item, ii) {
+      var key = 's4-' + si + '-' + ii;
+      var done = state.checks[key] ? true : false;
+      hoHTML += '<li class="p-chk"><div class="p-chk-box' + (done ? ' done' : '') + '">' + (done ? '✓' : '') + '</div><span>' + item + '</span></li>';
+    });
+  });
+  document.getElementById('pir-handover').innerHTML = hoHTML;
+
+  // After-sales checklist
+  var asHTML = '';
+  AFTERSALES.forEach(function(sec, si) {
+    asHTML += '<li style="list-style:none;font-size:12px;font-weight:700;color:#1B4FD8;text-transform:uppercase;letter-spacing:0.8px;padding:10px 0 4px;">' + sec.title + '</li>';
+    sec.items.forEach(function(item, ii) {
+      var key = 's5-' + si + '-' + ii;
+      var done = state.checks[key] ? true : false;
+      asHTML += '<li class="p-chk"><div class="p-chk-box' + (done ? ' done' : '') + '">' + (done ? '✓' : '') + '</div><span>' + item + '</span></li>';
+    });
+  });
+  document.getElementById('pir-aftersales').innerHTML = asHTML;
+
+  var tmpl = document.getElementById('print-ir');
+  tmpl.classList.add('printing');
+  setTimeout(function() {
+    window.print();
+    setTimeout(function() { tmpl.classList.remove('printing'); }, 800);
+  }, 80);
+}
+
+/* ─── INIT ───────────────────────────────────────────────────── */
+function init() {
+  // Set today as default date for both forms
+  var todayISO = new Date().toISOString().split('T')[0];
+  var svDate = document.getElementById('sv-date');
+  var cpDate = document.getElementById('cp-date');
+  if (svDate) svDate.value = todayISO;
+  if (cpDate) cpDate.value = todayISO;
+
+  // Build product cards (Step 2)
+  var pList = document.getElementById('product-list');
+  var pHTML = '';
+  PRODUCTS.forEach(function(p) {
+    var clHTML = '';
+    p.sections.forEach(function(sec, si) {
+      clHTML += '<div class="cl-section-hd">' + sec.title + '</div>';
+      sec.items.forEach(function(item, ii) {
+        var key = p.id + '-' + si + '-' + ii;
+        clHTML += buildCheckItem(key, item);
+      });
+    });
+
+    var badgeLabel = p.family === 'venus' ? 'V' : 'M';
+    var badgeClass = p.family === 'venus' ? 'venus' : 'mars';
+
+    pHTML += '<div id="prod-' + p.id + '" class="product-card">' +
+      '<div class="product-card-hd" onclick="toggleProduct(\'' + p.id + '\')">' +
+        '<div class="product-card-icon ' + badgeClass + '">' + badgeLabel + '</div>' +
+        '<div class="product-card-info">' +
+          '<div class="product-card-name">' + p.name + '</div>' +
+          '<div class="product-card-spec">' + p.spec + '</div>' +
+        '</div>' +
+        '<div class="product-card-chk">✓</div>' +
+      '</div>' +
+      '<div class="product-cl">' +
+        '<div class="product-cl-inner" onclick="event.stopPropagation()">' +
+          clHTML +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  });
+  pList.innerHTML = pHTML;
+
+  // Build Step 3 sign-off
+  var s3 = document.getElementById('step-3-checks');
+  var s3HTML = '';
+  SIGNOFF.forEach(function(sec, si) {
+    s3HTML += '<div class="cl-section-hd">' + sec.title + '</div>';
+    sec.items.forEach(function(item, ii) {
+      s3HTML += buildCheckItem('s3-' + si + '-' + ii, item);
+    });
+  });
+  s3.innerHTML = s3HTML;
+
+  // Build Step 4 handover
+  var s4 = document.getElementById('step-4-checks');
+  var s4HTML = '';
+  HANDOVER.forEach(function(sec, si) {
+    s4HTML += '<div class="cl-section-hd">' + sec.title + '</div>';
+    sec.items.forEach(function(item, ii) {
+      s4HTML += buildCheckItem('s4-' + si + '-' + ii, item);
+    });
+  });
+  s4.innerHTML = s4HTML;
+
+  // Build Step 5 after-sales
+  var s5 = document.getElementById('step-5-checks');
+  var s5HTML = '';
+  AFTERSALES.forEach(function(sec, si) {
+    s5HTML += '<div class="cl-section-hd">' + sec.title + '</div>';
+    sec.items.forEach(function(item, ii) {
+      s5HTML += buildCheckItem('s5-' + si + '-' + ii, item);
+    });
+  });
+  s5.innerHTML = s5HTML;
+
+  // Build FAQ
+  var faqList = document.getElementById('faq-list');
+  var faqHTML = '';
+  FAQS.forEach(function(faq, i) {
+    faqHTML += '<div class="faq-item" data-faq="' + i + '">' +
+      '<button class="faq-q-btn" onclick="toggleFaq(' + i + ')">' +
+        '<span class="faq-toggle">▼</span>' +
+        '<span>' + faq.q + '</span>' +
+      '</button>' +
+      '<div class="faq-answer">' + faq.a + '</div>' +
+    '</div>';
+  });
+  faqList.innerHTML = faqHTML;
+
+  // Initialize progress
+  updateProgress();
+  updateNavBtns();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
